@@ -34,6 +34,54 @@ function write(key,val) {
 let saved = new Set(read('saved',[])), night=read('night',false);
 let layout=read('layout','list'), size=read('size',1), category='', route='';
 let cleanups=[], messageTimer;
+
+// Explicit language links work even in a new browser. Keep the original article hashes.
+const requested=new URLSearchParams(location.search).get('lang');
+let en=(['en','zh'].includes(requested)?requested:read('language','zh'))==='en';
+const t=(zh,english)=>en?english:zh;
+const languageLink=$('.language');
+const motto=()=>t('一个人只能亲自经历有限的人生，但可以不断认识别人是怎样看待世界的。',
+  'We each have only one life to live, but we can keep learning how other people see the world.');
+function setLanguage(){
+  const lang=t('zh','en'), other=t('en','zh');
+  document.documentElement.lang=t('zh-CN','en');
+  const url=new URL(location.href);
+  if(url.protocol!=='file:' && (url.searchParams.has('lang') || en)){
+    url.searchParams.set('lang',lang);
+    history.replaceState(history.state,'',url);
+  }
+  url.searchParams.set('lang',other);
+  languageLink.href=url.href;
+  languageLink.lang=languageLink.hreflang=other;
+  languageLink.innerHTML=t('<span class="fullName">English</span><span class="shortName">EN</span>','中文');
+  function label(el,text,tooltip=false){
+    el.setAttribute('aria-label',text);
+    if(tooltip)el.title=text;
+  }
+  label(languageLink,t('Read in English','切换至中文'),true);
+  label($('.mast'),t('主导航','Main navigation'));
+  label($('.brand'),t('Perspectives · 首页','Perspectives · Home'));
+  $('.aboutLink').textContent=t('关于','About');
+  label(browse,t('筛选与排列','Filter and change layout'),true);
+  $('span',browse).textContent=t('筛选','Filter');
+  const searchLabel=t('搜索文章','Search articles');
+  label($('[data-action=search]'),searchLabel,true);
+  label($('[data-nav=saved]'),t('我的收藏','Saved articles'),true);
+  label(dialog,searchLabel);
+  label(input,searchLabel);
+  input.placeholder=searchLabel;
+  label($('[data-action=close]'),t('关闭搜索','Close search'));
+  label($('#artZoom'),t('封面插画','Cover illustration'));
+  label($('[data-action=dismiss]'),t('关闭插画','Close illustration'));
+  label($('#paperZoom'),t('资料原图','Source image'));
+  $('[data-scale]').textContent=t('查看细节','See details');
+  label($('[data-close-paper]'),t('关闭原图','Close image'));
+  $('[data-close-paper]').textContent=t('关闭 ×','Close ×');
+  $('footer p').textContent=motto();
+  $('[data-action=top]').textContent=t('回到顶部','Back to top');
+  $('meta[name=description]').content=motto();
+  theme();
+}
 function notify(message) {
   clearTimeout(messageTimer);
   $('#notice').textContent=message;
@@ -42,31 +90,34 @@ function notify(message) {
 function theme() {
   document.documentElement.classList.toggle('night',night);
   const b=$('[data-action=theme]');
-  b.title=night?'切换到日间模式':'切换到夜间模式';
+  b.title=night?t('切换到日间模式','Switch to light mode'):t('切换到夜间模式','Switch to dark mode');
   b.setAttribute('aria-label',b.title);
-  b.innerHTML=icon(night?'sun':'moon')+(night?'日间模式':'夜间模式');
+  b.innerHTML=icon(night?'sun':'moon')+(night?t('日间模式','Light mode'):t('夜间模式','Dark mode'));
 }
 function bookmark(a) {
   const isSaved=saved.has(a.id);
-  const label=isSaved?'取消收藏':'收藏文章';
-  return `<button class="save" data-save="${a.id}" aria-label="${label}《${esc(a.title)}》" aria-pressed="${isSaved}" title="${label}">${icon('save')}</button>`;
+  const label=isSaved?t('取消收藏','Remove bookmark'):t('收藏文章','Save article');
+  return `<button class="save" data-save="${a.id}" aria-label="${label}${en?' “':'《'}${esc(a.title)}${en?'”':'》'}" aria-pressed="${isSaved}" title="${label}">${icon('save')}</button>`;
 }
 function details(a) {
-  return `<span class="meta"><span>${esc(a.category)}</span><i></i>${icon('clock')}${a.minutes} 分钟${a.feature?`<i></i>${icon(a.icon)}${esc(a.feature)}`:''}</span>`;
+  return `<span class="meta"><span>${esc(a.category)}</span><i></i>${icon('clock')}${readTime(a)}${a.feature?`<i></i>${icon(a.icon)}${esc(a.feature)}`:''}</span>`;
 }
-const articles=issues.map(a=>({...a,href:'#read/'+a.id,imprint:'万象',src:asset(a.cover)}));
-const feedOrder=window.publicationOrder;
-const catalogue=articles.slice().sort((a,b)=>feedOrder.indexOf(a.id)-feedOrder.indexOf(b.id));
-const index=new Map(articles.map(a=>[a.id,a]));
-
-const standfirst={
-  bench:'住在这里，我们会慢慢认识哪些人？',
-};
-const teaser=a=>standfirst[a.id]||a.deck;
-const readTime=a=>a.minutes?`${a.minutes} 分钟`:'交互';
+let articles, catalogue, index;
+function buildCatalogue(){
+  articles=issues.map(a=>({
+    ...a, ...(en?a.translation:null), categoryKey:a.category, href:'#read/'+a.id,
+    imprint:t('万象','Perspectives'), src:asset(a.cover)
+  }));
+  const order=window.publicationOrder;
+  catalogue=articles.slice().sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  index=new Map(articles.map(a=>[a.id,a]));
+}
+const teaser=a=>a.teaser||(!en && a.id==='bench'?'住在这里，我们会慢慢认识哪些人？':a.deck);
+const readTime=a=>a.minutes?a.minutes+t(' 分钟',' min read'):t('交互','Interactive');
 const art=window.perspectiveArt;
 // Keep short clauses together when a headline or description wraps.
 function phrases(text,separator=/(?<=[，、])/){
+  if(en)return esc(text);
   return text.split(separator).map(part=>`<span>${esc(part)}</span>`).join('');
 }
 function storyRow(a){
@@ -82,27 +133,26 @@ function storyRow(a){
 }
 function illustration(a){
   const {large,alt}=art(a);
-  return `<button type="button" class="cover-art" data-action="cover" data-edition="${a.id}" aria-label="放大封面插画">
+  return `<button type="button" class="cover-art" data-action="cover" data-edition="${a.id}" aria-label="${t('放大封面插画','Enlarge cover illustration')}">
     <img src="${esc(large)}" width="1536" height="1024" fetchpriority="high" alt="${esc(alt)}">
     <span class="magnify">${icon('expand')}</span>
   </button>`;
 }
 function front(){
   const [lead,...rest]=catalogue;
-  return `<article class="feature" aria-label="最新文章">
+  return `<article class="feature" aria-label="${t('最新文章','Latest article')}">
     <div class="featureCopy">
-      <div class="featureKicker"><strong>最新文章</strong><i></i>${esc(lead.category)} · ${readTime(lead)}</div>
+      <div class="featureKicker"><strong>${t('最新文章','Latest')}</strong><i></i>${esc(lead.category)} · ${readTime(lead)}</div>
       <h1><a href="${lead.href}">${phrases(lead.title)}</a></h1>
-      ${lead.en?`<div class="featureEnglish" lang="en">${esc(lead.en)}</div>`:''}
       <p>${phrases(lead.deck,/(?<=。)/)}</p>
       <div class="featureActions">
-        <a class="begin" href="${lead.href}">${icon('book')}开始阅读</a>
+        <a class="begin" href="${lead.href}">${icon('book')}${t('开始阅读','Read the essay')}</a>
         ${bookmark(lead)}
       </div>
     </div>
     ${illustration(lead)}
   </article>
-  <section class="storyList" aria-label="更多文章">${rest.map(storyRow).join('')}</section>`;
+  <section class="storyList" aria-label="${t('更多文章','More articles')}">${rest.map(storyRow).join('')}</section>`;
 }
 function card(a){
   const {figure,tone,icon:emblem}=art(a);
@@ -119,8 +169,8 @@ function card(a){
   </article>`;
 }
 function layoutTools(){
-  return `<div class="switch view" role="group" aria-label="文章排列方式">
-    ${['grid','list'].map((key,i)=>`<button data-layout="${key}" title="${i?'列表':'网格'}" aria-label="${i?'列表':'网格'}" aria-pressed="${layout===key}">${icon(key)}</button>`).join('')}
+  return `<div class="switch view" role="group" aria-label="${t('文章排列方式','Article layout')}">
+    ${['grid','list'].map((key,i)=>`<button data-layout="${key}" title="${i?t('列表','List'):t('网格','Grid')}" aria-label="${i?t('列表','List'):t('网格','Grid')}" aria-pressed="${layout===key}">${icon(key)}</button>`).join('')}
   </div>`;
 }
 function articleList(rows){
@@ -131,12 +181,12 @@ function articleList(rows){
 function home(expanded=false){
   browse.setAttribute('aria-expanded',String(expanded));
   if(!expanded)category='';
-  const categories=['',...new Set(catalogue.map(a=>a.category))];
-  const rows=category?catalogue.filter(a=>a.category===category):catalogue;
+  const categories=new Map([['',t('全部','All')],...catalogue.map(a=>[a.categoryKey,a.category])]);
+  const rows=category?catalogue.filter(a=>a.categoryKey===category):catalogue;
   const showLead=!expanded||(!category&&layout==='list');
   main.innerHTML=`<div id="articleOptions" ${expanded?'':'hidden'}>
-    <div class="filters" role="group" aria-label="文章类别">
-      ${categories.map(c=>`<button data-category="${esc(c)}" aria-pressed="${category===c}">${esc(c)||'全部'}</button>`).join('')}
+    <div class="filters" role="group" aria-label="${t('文章类别','Categories')}">
+      ${[...categories].map(([c,label])=>`<button data-category="${esc(c)}" aria-pressed="${category===c}">${esc(label)}</button>`).join('')}
     </div>
     ${layoutTools()}
   </div>${showLead?front():articleList(rows)}`;
@@ -145,10 +195,24 @@ function savedPage(){
   // Display only published articles without changing earlier bookmarks.
   const rows=catalogue.filter(a=>saved.has(a.id));
   main.innerHTML=`<section class="collection">
-    <div class="sectionHead"><h1>我的收藏</h1>${layoutTools()}</div>
-    ${rows.length?articleList(rows):`<div class="empty">${icon('save')}<h2>还没有收藏</h2><p>轻点文章旁的书签，就能在这里找到它。</p><a class="start" href="#home">浏览文章</a></div>`}
-    <p class="local">收藏保存在当前浏览器中。</p>
+    <div class="sectionHead"><h1>${t('我的收藏','Saved articles')}</h1>${layoutTools()}</div>
+    ${rows.length?articleList(rows):`<div class="empty">${icon('save')}<h2>${t('还没有收藏','No saved articles yet')}</h2><p>${t('轻点文章旁的书签，就能在这里找到它。','Use the bookmark beside an article to save it here.')}</p><a class="start" href="#home">${t('浏览文章','Browse articles')}</a></div>`}
+    <p class="local">${t('收藏保存在当前浏览器中。','Bookmarks are saved in this browser.')}</p>
   </section>`;
+}
+
+function aboutPage(){
+  main.innerHTML=`<article class="aboutEssay">
+    <h1>${t('关于《视角》','About Perspectives')}</h1>
+    <p class="mission">${motto()}</p>
+    ${en?`<p>Each essay in <em>Perspectives</em> follows a person or a group of people through a part of their daily lives. What have they come to notice over the years that the rest of us might walk right past?</p>
+    <p>Take <a href="#read/bench">a park bench</a>. When we’re tired, we might look for a free seat. For a group of women who moved from Nepal to London, what made one spot such a good place to sit was that there were several other benches right beside it.</p>
+    <p>Or consider <a href="#read/reminder">a wastebasket that someone forgot to empty</a>. Sociologist Allison Daminger spent five minutes wondering whether to remind her partner. To understand what was on her mind, it helps to hear what the couples she interviewed had told her about sharing the housework.</p>`:
+    `<p>《视角》的每一篇文章里，我们都会跟着一个人或一群人，看看他们平时怎么生活、怎么做事。日子久了，有哪些事是他们很在意，我们却很少留意到的呢？</p>
+    <p>比方说，在公园里走累了，我们大概会看看<a href="#read/bench">长椅上还有没有空位</a>。几位从尼泊尔搬到伦敦的老人很喜欢到儿童游乐场去坐，因为那里有好几张长椅挨在一起。</p>
+    <p>又比方说，书桌旁的<a href="#read/reminder">垃圾桶还没倒</a>。要不要提醒伴侣一声，社会学家艾莉森·达明格想了足足五分钟。要明白她在想些什么，我们可以先听听她采访过的那些夫妻是怎么分家务的。</p>`}
+    <a class="aboutHome" href="#home">${t('浏览文章','Browse essays')}</a>
+  </article>`;
 }
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -156,9 +220,9 @@ function block([tag,text,label,length],seen) {
   if(tag==='widget') return `<figure class="widget" data-widget="${esc(text)}"></figure>`;
   if(tag==='audio') return `<div class="player" data-label="${label}">
     <audio preload="metadata" src="${asset(text)}"></audio>
-    <button aria-label="播放片段 ${label}">${icon('play')}</button>
-    <b>片段 ${label}</b>
-    <input aria-label="片段 ${label} 播放进度" type="range" min="0" max="${length}" step="0.01" value="0">
+    <button aria-label="${t('播放片段','Play clip')} ${label}">${icon('play')}</button>
+    <b>${t('片段','Clip')} ${label}</b>
+    <input aria-label="${t('片段','Clip')} ${label} ${t('播放进度','progress')}" type="range" min="0" max="${length}" step="0.01" value="0">
     <span>0:00 / ${clock(length)}</span>
     </div>`;
   if(tag==='recall')return `<p><button type="button" data-recall="${esc(label)}" aria-haspopup="dialog" class="recall-plate">${text}</button></p>`;
@@ -172,15 +236,15 @@ function block([tag,text,label,length],seen) {
 }
 function player(el) {
   const audio=$('audio',el), slider=$('input',el), b=$('button',el);
-  const label='片段 '+el.dataset.label;
+  const label=t('片段 ','clip ')+el.dataset.label;
   const state=()=>{
     b.innerHTML=icon(audio.paused?'play':'pause');
-    b.setAttribute('aria-label',(audio.paused?'播放':'暂停')+label);
+    b.setAttribute('aria-label',(audio.paused?t('播放','Play '):t('暂停','Pause '))+label);
   };
   audio.ontimeupdate=()=>{
     slider.value=audio.currentTime;
     $('span',el).textContent=clock(audio.currentTime)+' / '+clock(+slider.max);
-    slider.setAttribute('aria-valuetext',audio.currentTime.toFixed(1)+' 秒');
+    slider.setAttribute('aria-valuetext',audio.currentTime.toFixed(1)+t(' 秒',' seconds'));
   };
   audio.onplay=audio.onpause=audio.onended=state;
   b.onclick=async()=>{
@@ -189,14 +253,17 @@ function player(el) {
       if(other!==audio && !other.paused) {other.pause();other.currentTime=0;}
     }
     try {if(audio.ended) audio.currentTime=0; await audio.play();}
-    catch(e){if(e.name!=='AbortError')notify('这段声音暂时无法播放，请重新打开文章。');}
+    catch(e){if(e.name!=='AbortError')notify(t('这段声音暂时无法播放，请重新打开文章。','Audio unavailable. Please reopen the article.'));}
   };
   slider.oninput=()=>audio.currentTime=+slider.value;
   cleanups.push(()=>audio.pause());
 }
-function fontTools(){return `<div role="group" aria-label="阅读字号" class="switch fonts">
-            ${['小','中','大'].map((txt,i)=>`<button data-font="${i}" aria-label="${txt}字号" aria-pressed="${size===i}">字</button>`).join('')}
-          </div>`}
+function fontTools(){
+  const sizes=t(['小字号','中字号','大字号'],['Small text','Medium text','Large text']);
+  return `<div role="group" aria-label="${t('阅读字号','Text size')}" class="switch fonts">
+    ${sizes.map((txt,i)=>`<button data-font="${i}" aria-label="${txt}" aria-pressed="${size===i}">${t('字','A')}</button>`).join('')}
+  </div>`;
+}
 function essaySection(key) {
   if(key==='canopy')key='boundary';
   if(key==='rings'){document.getElementById('rings')?.scrollIntoView({block:'start'});return}
@@ -209,15 +276,15 @@ function reader(a) {
   const seen=new Map();
   const next=articles[(articles.indexOf(a)+1)%articles.length];
   const sections=a.sections||[];
-  const contents=sections.length ? `<nav class="essaySections" aria-label="篇内目录">${sections.map(([key,label])=>
+  const contents=sections.length ? `<nav class="essaySections" aria-label="${t('篇内目录','Contents')}">${sections.map(([key,label])=>
     `<a href="${a.href}/${esc(key)}">${esc(label)}</a>`).join('')}</nav>` : '';
   main.innerHTML=`<article class="essay">
     <header class="essayHead printHead"><div class="printText">
-      <div class="eyebrow"><a href="#home">万象</a>${details(a)}</div>
+      <div class="eyebrow"><a href="#home">${a.imprint}</a>${details(a)}</div>
       <h1>${phrases(a.title)}</h1>
       ${contents}
       <div class="byline">
-        <time>${a.date.replace('-',' 年 ').replace('-',' 月 ')} 日</time>
+        <time datetime="${a.date}">${en?new Date(a.date+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'long'}):a.date.replace('-',' 年 ').replace('-',' 月 ')+' 日'}</time>
         <div class="typeTools">
           ${fontTools()}
           ${bookmark(a)}
@@ -226,7 +293,7 @@ function reader(a) {
     </div>${illustration(a)}</header>
     <div class="prose" data-size="${size}">${a.blocks.map(b=>block(b,seen)).join('')}</div>
     <div class="endmark" aria-hidden="true">✳</div>
-    <div class="more">${issues.length>1?`<h2>再读一篇</h2>${card(next)}`:''}<a href="#home">返回首页</a></div>
+    <div class="more">${issues.length>1?`<h2>${t('再读一篇','Read next')}</h2>${card(next)}`:''}<a href="#home">${t('返回首页','Back to home')}</a></div>
   </article>`;
   if(sections.length) $$('.essay .prose h2').forEach((el,i)=>{
     el.dataset.section=sections[i][0];
@@ -239,13 +306,38 @@ function progress() {
   $('.progress').style.transform='scaleX('+(route.startsWith('read/')&&height?Math.min(scrollY/height,1):0)+')';
 }
 const zoom=$('#artZoom');
-const labels={home:'',saved:'我的收藏'};
-function render(){
+// Anchor the switch to a block of prose, not a percentage of the entire document.
+function readingAnchor(){
+  const blocks=$$('.essay .prose > *, .aboutEssay > *');
+  const y=$('.top').getBoundingClientRect().bottom+12;
+  const i=blocks.findIndex(el=>el.getBoundingClientRect().bottom>y);
+  if(i<0 || scrollY===0)return null;
+  const r=blocks[i].getBoundingClientRect();
+  return {i,offset:Math.max(0,r.top-y),fraction:Math.max(0,(y-r.top)/r.height)};
+}
+function switchLanguage(){
+  const anchor=readingAnchor(), oldY=scrollY;
+  en=!en;
+  write('language',t('zh','en'));
+  $('#notice').textContent='';
+  buildCatalogue();
+  render(true);
+  const el=anchor && $$('.essay .prose > *, .aboutEssay > *')[anchor.i];
+  if(el){
+    const r=el.getBoundingClientRect();
+    const y=$('.top').getBoundingClientRect().bottom+12;
+    window.scrollBy(0,r.top-y-anchor.offset+anchor.fraction*r.height);
+  }else window.scrollTo(0,oldY);
+  progress();
+}
+function render(switching=false){
+  const expanded=switching&&browse.getAttribute('aria-expanded')==='true';
+  const labels={home:'',saved:t('我的收藏','Saved articles'),about:t('关于','About')};
   if(dialog.open)dialog.close();
   if(zoom.open)zoom.close();
   let [page,id,section]=location.hash.slice(1).split('/');
   if(page==='read'&&['room-tone','forest-light'].includes(id)){
-    notify('这篇文章已撤下。这里是本刊的其他文章。');
+    notify(t('这篇文章已撤下。这里是本刊的其他文章。','This article is no longer available. Browse the other essays here.'));
 
   }
   const a=page==='read'&&index.get(id);
@@ -255,12 +347,13 @@ function render(){
     page='home';
   }
   const key=a?'read/'+id:page;
-  if(a?.sections&&route===key){essaySection(section);return}
+  setLanguage();
+  if(!switching&&a?.sections&&route===key){essaySection(section);return}
   cleanups.splice(0).forEach(fn=>fn());
   route=key;
-  category='';
+  if(!switching)category='';
   const title=a?a.title:labels[page];
-  document.title=(title?title+' · ':'')+'视角 · Perspectives';
+  document.title=(title?title+' · ':'')+t('视角 · Perspectives','Perspectives');
   browse.hidden=page!=='home';
   browse.setAttribute('aria-expanded','false');
   if(browse.hidden)browse.removeAttribute('aria-controls');
@@ -271,8 +364,10 @@ function render(){
   }
   main.className='wrap '+(a?'reading':page);
   if(a)reader(a);
-  else if(page==='home')home();
+  else if(page==='about')aboutPage();
+  else if(page==='home')home(expanded);
   else savedPage();
+  if(switching)return;
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
   if(a?.sections&&section)essaySection(section);
@@ -282,15 +377,17 @@ const corpus=new Map();
 function searchable(a){
   if(!corpus.has(a.id)){
     const source=document.createElement('template');
-    source.innerHTML=a.blocks.map(b=>b[1]).join(' ');
-    corpus.set(a.id,[a.imprint,a.title,a.category,a.deck,teaser(a),a.feature,a.en,source.content.textContent].join(' ').toLocaleLowerCase());
+    const original=issues.find(item=>item.id===a.id);
+    const versions=[original,original.translation].filter(Boolean);
+    source.innerHTML=versions.flatMap(v=>v.blocks.map(b=>b[1])).join(' ');
+    corpus.set(a.id,[...versions.flatMap(v=>[v.title,v.category,v.deck,v.teaser]),source.content.textContent].join(' ').toLowerCase().replaceAll('’',"'"));
   }
   return corpus.get(a.id);
 }
 function search(){
-  const q=input.value.trim().toLocaleLowerCase();
+  const q=input.value.trim().toLowerCase().replaceAll('’',"'");
   const matches=catalogue.filter(a=>!q||searchable(a).includes(q));
-  $('.matches').innerHTML=matches.length?matches.map(a=>`<a href="${a.href}"><span class="matchArt">${art(a).figure}</span><div>${esc(a.title)}<small>${a.imprint} · ${esc(a.category)}${a.minutes?' · '+a.minutes+' 分钟':''}</small></div></a>`).join(''):'<p>没有找到相关内容，换个词试试。</p>';
+  $('.matches').innerHTML=matches.length?matches.map(a=>`<a href="${a.href}"><span class="matchArt">${art(a).figure}</span><div>${esc(a.title)}<small>${a.imprint} · ${esc(a.category)}${a.minutes?' · '+readTime(a):''}</small></div></a>`).join(''):`<p>${t('没有找到相关内容，换个词试试。','No matching articles. Try another search.')}</p>`;
 }
 zoom.onclick=e=>{if(e.target===zoom||e.target.closest('button'))zoom.close()};
 document.addEventListener('keydown',e=>{
@@ -305,6 +402,11 @@ input.oninput=search;
 dialog.onclick=e=>{if(e.target===dialog || e.target.closest('a'))dialog.close()};
 document.addEventListener('click',e=>{
   const link=e.target.closest('a');
+  if(link===languageLink && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){
+    e.preventDefault();
+    switchLanguage();
+    return;
+  }
   if(link&&link.getAttribute('href')===location.hash&&location.hash){
     e.preventDefault();
     if(route==='home'){home();window.scrollTo(0,0);}
@@ -347,16 +449,16 @@ document.addEventListener('click',e=>{
     else for(const el of $$('button[data-save]')){
       if(el.dataset.save===id)el.outerHTML=bookmark(index.get(id));
     }
-    notify((saved.has(id)?'已收藏':'已取消收藏')+(stored?'':' · 仅本次有效'));
+    notify((saved.has(id)?t('已收藏','Saved'):t('已取消收藏','Bookmark removed'))+(stored?'':t(' · 仅本次有效',' · This session only')));
   }
 });
-window.addEventListener('hashchange',render);
+window.addEventListener('hashchange',()=>render());
 window.addEventListener('scroll',progress,{passive:true});
 window.addEventListener('resize',progress);
 $('[data-action=search]').innerHTML=$('.find label').innerHTML=icon('search');
 $('[data-action=close]').innerHTML=icon('close');
 $('[data-nav=saved]').innerHTML=icon('save');
 $('button',zoom).innerHTML=icon('close');
-theme();
+buildCatalogue();
 render();
 })();

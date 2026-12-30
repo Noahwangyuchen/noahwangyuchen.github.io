@@ -272,3 +272,76 @@ body:has(dialog[open]){overflow:hidden}
   .featureKicker{font-size:.8rem;gap:9px}
   .feature h1{font-size:min(1.86rem,9.15vw)}
 }
+
+/* Language and About share the existing masthead on every page. */
+.tools :is(.aboutLink,.language){
+  display:flex;align-items:center;justify-content:center;width:auto;
+  padding-inline:7px;white-space:nowrap;font-size:.95rem;font-weight:500
+}
+.tools .language{font-family:var(--sans);color:var(--secondary)}
+.toolRule{height:18px;width:1px;background:var(--line)}
+.shortName{display:none}
+:lang(en):root{
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif
+}
+:lang(en):root .prose{max-width:33em;letter-spacing:normal;line-height:1.72;line-break:auto}
+:lang(en):root .featureCopy p{line-height:1.6;max-width:26em;text-wrap:pretty}
+:lang(en):root .featureKicker strong{letter-spacing:.01em}
+:lang(en):root :is(.feature,.printHead) h1{line-height:1.14}
+:lang(en):root .storyText h2{letter-spacing:-.02em}
+:lang(en):root .storyMeta{white-space:nowrap}
+:lang(en):root .storyMeta small{letter-spacing:0}
+:lang(en):root body>footer p{flex:1 1 34em}
+:lang(en):root .eyebrow a{font-weight:500}
+:lang(en):root .meta{white-space:nowrap}
+
+.aboutEssay{width:min(100%,40em);margin:clamp(38px,6vw,76px) auto 32px}
+.aboutEssay h1,.aboutHome{font:550 1rem/1.5 var(--sans);color:var(--accent)}
+.aboutEssay h1{display:flex;align-items:center;gap:14px}
+.aboutEssay h1::after{content:"";width:46px;height:2px;background:var(--pink-main)}
+.aboutEssay p{margin:0 0 1em;font:1.21rem/1.95 var(--serif);text-wrap:pretty}
+.aboutEssay .mission{margin:.88em 0 1.12em;font-size:clamp(1.65rem,3vw,2.25rem);font-weight:700;
+  line-height:1.52;text-wrap:balance;letter-spacing:-.025em}
+.aboutEssay p:lang(en){line-height:1.7}
+.aboutEssay .mission:lang(en){line-height:1.27}
+.aboutEssay a{text-decoration:underline;text-underline-offset:.24em;text-decoration-color:var(--pink-main)}
+.aboutEssay a:hover{color:var(--accent);text-decoration-color:currentColor}
+.aboutHome{display:inline-block;margin-top:12px}
+main.about+footer>p{display:none}
+main.about+footer{justify-content:flex-end}
+@media(max-width:820px){
+  .tools :is(.aboutLink,.language){padding-inline:5px}
+  .toolRule{margin-inline:3px}
+  .aboutEssay p:not(.mission){font-size:1.125rem}
+}
+@media(max-width:540px){
+  .fullName,.toolRule{display:none}
+  .shortName{display:inline}
+  .tools{gap:2px}
+  .tools :is(.aboutLink,.language){padding-inline:2px;min-width:36px;font-size:.875rem}
+  .tools .language{font-weight:600}
+  .tools .aboutLink{margin-right:3px}
+  .tools .icon{width:19px;height:19px}
+  .brand{gap:6px;font-size:min(1.76rem,calc((91vw - 210px) / 6.41))}
+  .featureKicker:lang(en){letter-spacing:0;gap:9px}
+  .storyMeta:lang(en){font-size:.8125rem;gap:4px}
+  .storyMeta:lang(en) small{font-size:.78rem;margin-left:3px}
+  .storyMeta:lang(en) small::before{content:"·";margin-right:5px}
+  :lang(en):root .filters{flex-wrap:wrap}
+  :lang(en):root .filters button{padding-inline:8px}
+  :lang(en):root .eyebrow{font-size:.91rem}
+  :lang(en):root .meta{font-size:.85rem}
+}
+@media(max-width:380px){
+  .tools{gap:0}
+  .tools :is(button,a,.aboutLink,.language){min-width:32px;width:32px}
+  .tools a.aboutLink{width:auto;margin-right:1px}
+  .brand{font-size:min(1.58rem,calc((91vw - 187px) / 6.41))}
+  :lang(en):root .featureKicker{font-size:.81rem;gap:6px}
+  :lang(en):root .featureKicker i{width:19px}
+  :lang(en):root .storyMeta svg{display:none}
+  :lang(en):root .storyMeta{gap:3px}
+  :lang(en):root .eyebrow a{margin-right:3px;padding-right:7px}
+  :lang(en):root .story .save{right:var(--art-width)}
+}
