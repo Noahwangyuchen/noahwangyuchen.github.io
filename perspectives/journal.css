@@ -298,11 +298,12 @@ body:has(dialog[open]){overflow:hidden}
 
 .aboutEssay{width:min(100%,40em);margin:clamp(38px,6vw,76px) auto 32px}
 .aboutEssay h1,.aboutHome{font:550 1rem/1.5 var(--sans);color:var(--accent)}
-.aboutEssay h1{display:flex;align-items:center;gap:14px}
+.aboutEssay h1{margin-bottom:1.45em;display:flex;align-items:center;gap:14px}
 .aboutEssay h1::after{content:"";width:46px;height:2px;background:var(--pink-main)}
-.aboutEssay p{margin:0 0 1em;font:1.21rem/1.95 var(--serif);text-wrap:pretty}
+.aboutEssay p{margin:0 0 1em;font:1.21rem/1.95 var(--serif);text-wrap:balance}
+.aboutEssay p span{display:inline-block;max-width:100%}
 .aboutEssay .mission{margin:.88em 0 1.12em;font-size:clamp(1.65rem,3vw,2.25rem);font-weight:700;
-  line-height:1.52;text-wrap:balance;letter-spacing:-.025em}
+  line-height:1.52;letter-spacing:-.025em}
 .aboutEssay p:lang(en){line-height:1.7}
 .aboutEssay .mission:lang(en){line-height:1.27}
 .aboutEssay a{text-decoration:underline;text-underline-offset:.24em;text-decoration-color:var(--pink-main)}

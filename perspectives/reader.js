@@ -204,13 +204,9 @@ function savedPage(){
 function aboutPage(){
   main.innerHTML=`<article class="aboutEssay">
     <h1>${t('关于《视角》','About Perspectives')}</h1>
+    <p>${phrases(t('在《视角》的每一篇文章里，我们都会跟着一个人或一群人，用他们的眼睛看看世界和生活。',
+      'In each essay, we join a person or a group of people in their daily lives and try to see the world through their eyes.'))}</p>
     <p class="mission">${motto()}</p>
-    ${en?`<p>Each essay in <em>Perspectives</em> follows a person or a group of people through a part of their daily lives. What have they come to notice over the years that the rest of us might walk right past?</p>
-    <p>Take <a href="#read/bench">a park bench</a>. When we’re tired, we might look for a free seat. For a group of women who moved from Nepal to London, what made one spot such a good place to sit was that there were several other benches right beside it.</p>
-    <p>Or consider <a href="#read/reminder">a wastebasket that someone forgot to empty</a>. Sociologist Allison Daminger spent five minutes wondering whether to remind her partner. To understand what was on her mind, it helps to hear what the couples she interviewed had told her about sharing the housework.</p>`:
-    `<p>《视角》的每一篇文章里，我们都会跟着一个人或一群人，看看他们平时怎么生活、怎么做事。日子久了，有哪些事是他们很在意，我们却很少留意到的呢？</p>
-    <p>比方说，在公园里走累了，我们大概会看看<a href="#read/bench">长椅上还有没有空位</a>。几位从尼泊尔搬到伦敦的老人很喜欢到儿童游乐场去坐，因为那里有好几张长椅挨在一起。</p>
-    <p>又比方说，书桌旁的<a href="#read/reminder">垃圾桶还没倒</a>。要不要提醒伴侣一声，社会学家艾莉森·达明格想了足足五分钟。要明白她在想些什么，我们可以先听听她采访过的那些夫妻是怎么分家务的。</p>`}
     <a class="aboutHome" href="#home">${t('浏览文章','Browse essays')}</a>
   </article>`;
 }
